@@ -133,7 +133,7 @@ export default function Footer() {
             <div className="row align-items-center">
               <div className="col-md-6">
                 <div className="footer-copyright-text">
-                  <p>Copyright © 2025 Mgbowo Unity Football Cup Competition (M5). All Rights Reserved.</p>
+                  <p>Copyright © 2026 Mgbowo Unity Football Cup Competition (M5). All Rights Reserved.</p>
                   <p style={{ fontSize: '12px', marginTop: '5px', opacity: 0.8 }}>
                     Founded by Dr. Princeton Akachukwu Steve Akachukwu (Kpakpando 1 of Mgbowolese)
                   </p>

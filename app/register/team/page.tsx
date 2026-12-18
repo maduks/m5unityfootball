@@ -165,7 +165,7 @@ export default function TeamRegistrationPage() {
                   Team Registration Form
                 </h3>
                 <h2 className="text-anime-style-2" data-cursor="-opaque">
-                  Register Your Team for <span>M5 Unity Football Cup 2025</span>
+                  Register Your Team for <span>M5 Unity Football Cup 2026</span>
                 </h2>
                 <p className="wow fadeInUp" data-wow-delay="0.4s">
                   Every team shall pay a non-refundable registration fee of ₦10,000 to the organizers before
