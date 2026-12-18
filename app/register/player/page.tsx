@@ -57,7 +57,7 @@ export default function PlayerRegistrationPage() {
   const [isRegistrationClosed, setIsRegistrationClosed] = useState(false)
 
   // Set registration deadline (change this to your actual deadline)
-  const registrationDeadline = new Date('2025-12-28T23:59:59').getTime()
+  const registrationDeadline = new Date('2026-12-28T23:59:59').getTime()
 
   // Countdown timer effect
   useEffect(() => {
@@ -316,7 +316,7 @@ export default function PlayerRegistrationPage() {
                   Player Eligibility & Registration Form
                 </h3>
                 <h2 className="text-anime-style-2" data-cursor="-opaque">
-                  Join M5 Unity Football Cup Competition <span>2025 Edition</span>
+                  Join M5 Unity Football Cup Competition <span>2026 Edition</span>
                 </h2>
                 <p className="wow fadeInUp" data-wow-delay="0.4s">
                   Fill and submit this form to participate in the competition. You must provide your bank account details
