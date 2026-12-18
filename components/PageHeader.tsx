@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import Link from 'next/link'
 
 interface PageHeaderProps {
@@ -7,14 +8,15 @@ interface PageHeaderProps {
   subtitle: string
 }
 
-export default function PageHeader({ title, subtitle }: PageHeaderProps) {
+function PageHeader({ title, subtitle }: PageHeaderProps) {
   return (
     <div className="page-header">
       <div className="container">
         <div className="row">
           <div className="col-lg-12">
             <div className="page-header-box">
-              <h1 className="text-anime-style-2" data-cursor="-opaque">
+              {/* Avoid text-anime-style-2: GSAP SplitText mutates the DOM and crashes React on re-render */}
+              <h1 data-cursor="-opaque">
                 {title.toUpperCase()} <span>{subtitle.toUpperCase()}</span>
               </h1>
               <nav className="wow fadeInUp">
@@ -34,4 +36,6 @@ export default function PageHeader({ title, subtitle }: PageHeaderProps) {
     </div>
   )
 }
+
+export default memo(PageHeader)
 

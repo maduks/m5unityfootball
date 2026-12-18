@@ -3,6 +3,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import PageHeader from '@/components/PageHeader'
+import RegistrationCountdown from '@/components/RegistrationCountdown'
+
+const PLAYER_REGISTRATION_DEADLINE = '2026-12-26T23:59:59'
 
 const villages = ['Ameta', 'Alechara', 'Ezioha', 'Inyi', 'Imeama', 'Ohaire']
 const positions = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward', 'Winger']
@@ -47,50 +50,9 @@ export default function PlayerRegistrationPage() {
   const [dragActive, setDragActive] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Countdown timer state
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  })
-  const [isRegistrationClosed, setIsRegistrationClosed] = useState(false)
-
-  // Set registration deadline (change this to your actual deadline)
-  const registrationDeadline = new Date('2026-12-26T23:59:59').getTime()
-
-  // Countdown timer effect
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = new Date().getTime()
-      const difference = registrationDeadline - now
-
-      if (difference <= 0) {
-        setIsRegistrationClosed(true)
-        return { days: 0, hours: 0, minutes: 0, seconds: 0 }
-      }
-
-      return {
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-        minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
-        seconds: Math.floor((difference % (1000 * 60)) / 1000),
-      }
-    }
-
-    setTimeLeft(calculateTimeLeft())
-
-    const timer = setInterval(() => {
-      const newTimeLeft = calculateTimeLeft()
-      setTimeLeft(newTimeLeft)
-      if (newTimeLeft.days === 0 && newTimeLeft.hours === 0 && newTimeLeft.minutes === 0 && newTimeLeft.seconds === 0) {
-        setIsRegistrationClosed(true)
-        clearInterval(timer)
-      }
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [registrationDeadline])
+  const [isRegistrationClosed, setIsRegistrationClosed] = useState(
+    () => Date.now() >= new Date(PLAYER_REGISTRATION_DEADLINE).getTime()
+  )
 
   const [teams, setTeams] = useState<{ _id: string; teamName: string }[]>([])
 
@@ -315,7 +277,7 @@ export default function PlayerRegistrationPage() {
                 <h3 className="wow fadeInUp" data-wow-delay="0.2s">
                   Player Eligibility & Registration Form
                 </h3>
-                <h2 className="text-anime-style-2" data-cursor="-opaque">
+                <h2 data-cursor="-opaque">
                   Join M5 Unity Football Cup Competition <span>2026 Edition</span>
                 </h2>
                 <p className="wow fadeInUp" data-wow-delay="0.4s">
@@ -323,174 +285,10 @@ export default function PlayerRegistrationPage() {
                   for verification of your identity.
                 </p>
 
-                {/* Countdown Timer */}
-                <div className="wow fadeInUp" data-wow-delay="0.6s" style={{
-                  marginTop: '40px',
-                  padding: '30px 20px',
-                  background: 'linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%)',
-                  borderRadius: '20px',
-                  border: '3px solid rgba(255,255,255,0.3)',
-                  backdropFilter: 'blur(10px)',
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.3)'
-                }}>
-                  <h4 style={{
-                    color: 'var(--white-grey)',
-                    marginBottom: '25px',
-                    fontSize: '24px',
-                    fontWeight: 'bold',
-                    fontFamily: 'var(--font-bebas-neue)',
-                    textAlign: 'center',
-                    letterSpacing: '2px',
-                    textTransform: 'uppercase',
-                    // textShadow: '2px 2px 4px rgba(0,0,0,0.5)'
-                  }}>
-                    Registration Closes In:
-                  </h4>
-                  {isRegistrationClosed ? (
-                    <div style={{
-                      textAlign: 'center',
-                      color: '#ff4444',
-                      fontSize: '32px',
-                      fontWeight: 'bold',
-                      fontFamily: 'var(--font-bebas-neue)',
-                      letterSpacing: '2px',
-                      textShadow: '2px 2px 4px rgba(0,0,0,0.5)'
-                    }}>
-                      Registration Closed
-                    </div>
-                  ) : (
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'center',
-                      gap: '1px',
-                      flexWrap: 'nowrap',
-                      alignItems: 'center',
-                      overflowX: 'auto',
-                      padding: '0 10px'
-                    }}>
-                      <div style={{
-                        textAlign: 'center',
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%)',
-                        padding: '5px 12px',
-                        borderRadius: '12px',
-                        minWidth: '70px',
-                        flex: '1 1 0',
-                        border: '2px solid rgba(255,255,255,0.4)',
-                        // boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
-                        transition: 'transform 0.3s ease'
-                      }}>
-                        <div style={{
-                          fontSize: '38px',
-                          fontWeight: '800',
-                          color: 'var(--accent-color)',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          lineHeight: '1',
-                          textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
-                          letterSpacing: '1px'
-                        }}>{String(timeLeft.days).padStart(2, '0')}</div>
-                        <div style={{
-                          fontSize: '13px',
-                          color: '#e84d01',
-                          marginTop: '8px',
-                          fontWeight: 'bold',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          letterSpacing: '0.5px',
-                          textTransform: 'uppercase'
-                        }}>Days</div>
-                      </div>
-                      <div style={{
-                        textAlign: 'center',
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%)',
-                        padding: '5px 12px',
-                        borderRadius: '12px',
-                        minWidth: '70px',
-                        flex: '1 1 0',
-                        border: '2px solid rgba(255,255,255,0.4)',
-                        // boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
-                        transition: 'transform 0.3s ease'
-                      }}>
-                        <div style={{
-                          fontSize: '38px',
-                          fontWeight: '800',
-                          color: 'var(--accent-color)',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          lineHeight: '1',
-                          textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
-                          letterSpacing: '1px'
-                        }}>{String(timeLeft.hours).padStart(2, '0')}</div>
-                        <div style={{
-                          fontSize: '13px',
-                          color: '#e84d01',
-                          marginTop: '8px',
-                          fontWeight: 'bold',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          letterSpacing: '0.5px',
-                          textTransform: 'uppercase'
-                        }}>Hours</div>
-                      </div>
-                      <div style={{
-                        textAlign: 'center',
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%)',
-                        padding: '5px 12px',
-                        borderRadius: '12px',
-                        minWidth: '70px',
-                        flex: '1 1 0',
-                        border: '2px solid rgba(255,255,255,0.4)',
-                        // boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
-                        transition: 'transform 0.3s ease'
-                      }}>
-                        <div style={{
-                          fontSize: '38px',
-                          fontWeight: '800',
-                          color: 'var(--accent-color)',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          lineHeight: '1',
-                          textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
-                          letterSpacing: '1px'
-                        }}>{String(timeLeft.minutes).padStart(2, '0')}</div>
-                        <div style={{
-                          fontSize: '13px',
-                          color: '#e84d01',
-                          marginTop: '8px',
-                          fontWeight: 'bold',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          letterSpacing: '0.5px',
-                          textTransform: 'uppercase'
-                        }}>Minutes</div>
-                      </div>
-                      <div style={{
-                        textAlign: 'center',
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.15) 100%)',
-                        padding: '5px 12px',
-                        borderRadius: '12px',
-                        minWidth: '70px',
-                        flex: '1 1 0',
-                        border: '2px solid rgba(255,255,255,0.4)',
-                        // boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
-                        transition: 'transform 0.3s ease'
-                      }}>
-                        <div style={{
-                          fontSize: '38px',
-                          fontWeight: '800',
-                          color: 'var(--accent-color)',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          lineHeight: '1',
-                          textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
-                          letterSpacing: '1px'
-                        }}>{String(timeLeft.seconds).padStart(2, '0')}</div>
-                        <div style={{
-                          fontSize: '13px',
-                          color: '#e84d01',
-                          marginTop: '8px',
-                          fontWeight: 'bold',
-                          fontFamily: 'var(--font-bebas-neue)',
-                          letterSpacing: '0.5px',
-                          textTransform: 'uppercase'
-                        }}>Seconds</div>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <RegistrationCountdown
+                  deadline={PLAYER_REGISTRATION_DEADLINE}
+                  onClosed={() => setIsRegistrationClosed(true)}
+                />
               </div>
             </div>
           </div>
@@ -510,7 +308,7 @@ export default function PlayerRegistrationPage() {
                   maxWidth: '100%'
                 }}>
                   <div className="section-title">
-                    <h2 className="text-anime-style-2" data-cursor="-opaque">
+                    <h2 data-cursor="-opaque">
                       Player Registration <span>Form</span>
                     </h2>
                   </div>
