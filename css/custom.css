@@ -4900,6 +4900,11 @@ header.main-header .header-sticky.active {
     padding: 40px;
 }
 
+.contact-form::before,
+.contact-form::after {
+    pointer-events: none;
+}
+
 .contact-form::before {
     content: '';
     position: absolute;

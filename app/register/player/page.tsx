@@ -211,7 +211,7 @@ export default function PlayerRegistrationPage() {
       const res = await fetch('https://api.skyshorelubs.com/players/registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, playerName }),
+        body: JSON.stringify({ ...formData, playerName, email: formData.email.trim() || undefined }),
       })
 
       if (!res.ok) {
