@@ -1,14 +1,16 @@
+import 'server-only'
+import monnify from '@/.monnify.local.json'
+
 const api = 'https://api.monnify.com/api'
 
 let token: { value: string; expiresAt: number } | undefined
 let pendingLogin: Promise<string> | undefined
 
 async function login() {
-  const key = process.env.MONNIFY_API_KEY
-  const secret = process.env.MONNIFY_SECRET_KEY
-  if (!key || !secret) throw new Error('Monnify credentials are not configured')
+  const { apiKey, secretKey } = monnify
+  if (!apiKey || !secretKey) throw new Error('Monnify credentials are not configured')
 
-  const credentials = Buffer.from(`${key}:${secret}`).toString('base64')
+  const credentials = Buffer.from(`${apiKey}:${secretKey}`).toString('base64')
   const response = await fetch(`${api}/v1/auth/login`, {
     method: 'POST',
     headers: { Authorization: `Basic ${credentials}` },

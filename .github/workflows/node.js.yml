@@ -19,12 +19,20 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      # Install dependencies and build the project
-      # if you have env variables in the project add them like below so that
-      # the build process wont fail
       - name: Install dependencies and build
         run: |
           npm install
+          # Next bundles these values into the server-only Monnify module.
+          umask 077
+          trap 'rm -f .monnify.local.json' EXIT
+          cat > .monnify.local.json <<'JSON'
+          {
+            "apiKey": ${{ toJSON(secrets.MONNIFY_API_KEY) }},
+            "secretKey": ${{ toJSON(secrets.MONNIFY_SECRET_KEY) }}
+          }
+          JSON
+          umask 022
+          node -e 'const {apiKey, secretKey} = require("./.monnify.local.json"); if (!apiKey || !secretKey) throw Error("Set MONNIFY_API_KEY and MONNIFY_SECRET_KEY in GitHub Actions secrets before deploying.")'
           npm run build
       
       # Prepare the deployment directory
@@ -41,4 +49,7 @@ jobs:
           username: ${{ secrets.CICDM5_FTP_USERNAME }}
           password: ${{ secrets.CICDM5_FTPPASSWORD }}
           server-dir: /
-          exclude: .git/*
+          exclude: |
+            .git/*
+            .monnify.local.json
+            .next/cache/**
