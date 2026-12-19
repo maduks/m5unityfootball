@@ -63,10 +63,18 @@ footclubM5/
 ## ⚙️ Configuration
 
 ### Environment Variables
-Create `.env.local` if needed:
+For player registration, set the Monnify live credentials in `.env.local` for local use
+and in the Next.js server's runtime environment for production:
 ```env
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
+MONNIFY_API_KEY=
+MONNIFY_SECRET_KEY=
 ```
+
+Restart Next.js after setting the keys. Never prefix the Monnify keys with `NEXT_PUBLIC_`
+or upload `.env.local` to a public web directory. `/api/banks` requires a running Next.js
+server, not static file hosting. It uses Monnify's [Name Enquiry](https://developers.monnify.com/docs/verification-api/verifying-your-customers)
+to populate the player's name; this does not establish account ownership.
 
 ### Build for Production
 ```bash

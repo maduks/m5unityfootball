@@ -12,16 +12,12 @@ const positions = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward', 'Winger']
 
 interface Bank {
   name: string
-  uuid: string
-  interInstitutionCode: string
-  sortCode: string
-  directDebitEnabled: boolean
+  code: string
 }
 
 export default function PlayerRegistrationPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
-    playerName: '',
     village: '',
     dateOfBirth: '',
     team: '',
@@ -40,11 +36,13 @@ export default function PlayerRegistrationPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [banks, setBanks] = useState<Bank[]>([])
-  const [selectedBank, setSelectedBank] = useState<string>('')
-  const [accountNumber, setAccountNumber] = useState<string>('')
-  const [isVerifying, setIsVerifying] = useState(false)
-  const [validationError, setValidationError] = useState<string>('')
-  const [isNameVerified, setIsNameVerified] = useState(false)
+  const [bankError, setBankError] = useState('')
+  const [selectedBank, setSelectedBank] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [playerName, setPlayerName] = useState('')
+  const [validationError, setValidationError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const isVerifying = !!selectedBank && accountNumber.length === 10 && !playerName && !validationError
 
   // Drag and drop state
   const [dragActive, setDragActive] = useState(false)
@@ -58,19 +56,15 @@ export default function PlayerRegistrationPage() {
 
   // Fetch banks and teams on component mount
   useEffect(() => {
+    const controller = new AbortController()
     const fetchBanks = async () => {
       try {
-        const response = await fetch('https://api.pickwave.com.ng/api/collection/get-banks', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        })
+        const response = await fetch('/api/banks', { signal: controller.signal })
         const data = await response.json()
-        if (data?.data?.banks) {
-          setBanks(data.data.banks)
-        }
-      } catch (error) {
-        console.error('Failed to fetch banks:', error)
-        setValidationError('Failed to load banks. Please refresh the page.')
+        if (!response.ok || !Array.isArray(data?.banks) || !data.banks.length) throw new Error()
+        setBanks(data.banks)
+      } catch {
+        if (!controller.signal.aborted) setBankError('Could not load banks. Please refresh the page.')
       }
     }
 
@@ -88,69 +82,43 @@ export default function PlayerRegistrationPage() {
 
     fetchBanks()
     fetchTeams()
+    return () => controller.abort()
   }, [])
 
-  // Validate account when account number is entered
+  const changeAccount = (value: string) => {
+    setAccountNumber(value)
+    setPlayerName('')
+    setValidationError(value && value.length !== 10 ? 'Enter a 10-digit account number.' : '')
+  }
+
   useEffect(() => {
-    if (selectedBank && accountNumber && accountNumber.length >= 10) {
-      const validateAccount = async () => {
-        setIsVerifying(true)
-        setValidationError('')
-        try {
-          const selectedBankData = banks.find(bank => bank.uuid === selectedBank)
-          if (!selectedBankData) {
-            setValidationError('Invalid bank selected')
-            setIsVerifying(false)
-            return
-          }
-
-          const response = await fetch('https://api.pickwave.com.ng/api/collection/validate-account', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              accountNumber,
-              amount: 1, // Minimal amount for validation
-              bankUID: selectedBankData.uuid,
-            }),
-          })
-
-          const data = await response.json()
-
-          if (data?.data?.responseCode === 0 && data?.data?.destinationAccountHolderNameAtBank) {
-            setFormData(prev => ({ ...prev, playerName: data.data.destinationAccountHolderNameAtBank }))
-            setIsNameVerified(true)
-            setValidationError('')
-          } else {
-            setValidationError(data?.data?.message || 'Account validation failed. Please check your account number.')
-            setIsNameVerified(false)
-            setFormData(prev => ({ ...prev, playerName: '' }))
-          }
-        } catch (error) {
-          console.error('Account validation failed:', error)
-          setValidationError('Failed to validate account. Please try again.')
-          setIsNameVerified(false)
-          setFormData(prev => ({ ...prev, playerName: '' }))
-        } finally {
-          setIsVerifying(false)
+    if (!selectedBank || accountNumber.length !== 10) return
+    const controller = new AbortController()
+    const timeoutId = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/banks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bankCode: selectedBank, accountNumber }),
+          signal: controller.signal,
+        })
+        const data = await response.json()
+        if (controller.signal.aborted) return
+        if (!response.ok || typeof data?.accountName !== 'string' || !data.accountName.trim()) {
+          setValidationError(data?.error || 'Could not verify this account. Please try again.')
+          return
         }
+        setPlayerName(data.accountName.trim())
+      } catch {
+        if (!controller.signal.aborted) setValidationError('Bank verification failed. Please try again.')
       }
+    }, 1000)
 
-      // Debounce validation
-      const timeoutId = setTimeout(validateAccount, 1000)
-      return () => clearTimeout(timeoutId)
-    } else if (accountNumber.length > 0 && accountNumber.length < 10) {
-      setValidationError('Account number must be at least 10 digits')
-      setIsNameVerified(false)
-      setFormData(prev => ({ ...prev, playerName: '' }))
-    } else if (!accountNumber) {
-      // Reset when account number is cleared
-      setValidationError('')
-      setIsNameVerified(false)
-      setFormData(prev => ({ ...prev, playerName: '' }))
-    } else {
-      setValidationError('')
+    return () => {
+      clearTimeout(timeoutId)
+      controller.abort()
     }
-  }, [accountNumber, selectedBank, banks])
+  }, [accountNumber, selectedBank, retry])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target
@@ -227,7 +195,7 @@ export default function PlayerRegistrationPage() {
     }
 
     // Check if name is verified
-    if (!isNameVerified || !formData.playerName) {
+    if (!playerName) {
       alert('Please verify your bank account to populate your name before submitting.')
       return
     }
@@ -238,13 +206,12 @@ export default function PlayerRegistrationPage() {
     }
 
     setIsSubmitting(true)
-    console.log(formData)
 
     try {
       const res = await fetch('https://api.skyshorelubs.com/players/registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, playerName }),
       })
 
       if (!res.ok) {
@@ -281,8 +248,8 @@ export default function PlayerRegistrationPage() {
                   Join M5 Unity Football Cup Competition <span>2026 Edition</span>
                 </h2>
                 <p className="wow fadeInUp" data-wow-delay="0.4s">
-                  Fill and submit this form to participate in the competition. You must provide your bank account details
-                  for verification of your identity.
+                  Fill and submit this form to participate in the competition. Enter your bank details
+                  to fill in your name as it appears on your account.
                 </p>
 
                 <RegistrationCountdown
@@ -490,22 +457,23 @@ export default function PlayerRegistrationPage() {
                           value={selectedBank}
                           onChange={(e) => {
                             setSelectedBank(e.target.value)
-                            setAccountNumber('')
-                            setValidationError('')
-                            setIsNameVerified(false)
-                            setFormData(prev => ({ ...prev, playerName: '' }))
+                            changeAccount('')
                           }}
+                          disabled={!banks.length}
                           className="form-control"
                           required
                           style={{ color: selectedBank ? 'var(--white-color)' : 'rgba(255,255,255,0.5)' }}
                         >
-                          <option value="" style={{ color: '#000' }}>Select Bank *</option>
+                          <option value="" style={{ color: '#000' }}>
+                            {banks.length || bankError ? 'Select Bank *' : 'Loading banks...'}
+                          </option>
                           {banks.map((bank) => (
-                            <option key={bank.uuid} value={bank.uuid} style={{ color: '#000' }}>
+                            <option key={bank.code} value={bank.code} style={{ color: '#000' }}>
                               {bank.name}
                             </option>
                           ))}
                         </select>
+                        {bankError && <small role="alert" style={{ color: '#ff8585' }}>{bankError}</small>}
                       </div>
 
                       {selectedBank && (
@@ -515,13 +483,15 @@ export default function PlayerRegistrationPage() {
                             name="accountNumber"
                             value={accountNumber}
                             onChange={(e) => {
-                              const value = e.target.value.replace(/\D/g, '') // Only allow digits
-                              setAccountNumber(value)
+                              const value = e.target.value.replace(/\D/g, '')
+                              if (value !== accountNumber) changeAccount(value)
                             }}
                             className="form-control"
                             placeholder="Account Number *"
                             required
-                            maxLength={20}
+                            inputMode="numeric"
+                            pattern="[0-9]{10}"
+                            maxLength={10}
                             style={{
                               borderColor: validationError ? 'red' : undefined
                             }}
@@ -532,8 +502,20 @@ export default function PlayerRegistrationPage() {
                             </small>
                           )}
                           {validationError && !isVerifying && (
-                            <small style={{ color: 'red', fontSize: '12px', marginTop: '5px', display: 'block' }}>
+                            <small role="alert" style={{ color: '#ff8585', marginTop: '5px', display: 'block' }}>
                               {validationError}
+                              {accountNumber.length === 10 && (
+                                <button
+                                  type="button"
+                                  className="btn btn-link text-white py-0"
+                                  onClick={() => {
+                                    setValidationError('')
+                                    setRetry(value => value + 1)
+                                  }}
+                                >
+                                  Retry
+                                </button>
+                              )}
                             </small>
                           )}
                         </div>
@@ -543,19 +525,15 @@ export default function PlayerRegistrationPage() {
                         <input
                           type="text"
                           name="playerName"
-                          value={formData.playerName}
-                          onChange={handleChange}
+                          value={playerName}
+                          readOnly
                           className="form-control"
                           placeholder="Player's Name *"
-                          required
-                          disabled={isNameVerified || !isNameVerified}
                           style={{
-                            opacity: isNameVerified ? 0.7 : 1,
-                            cursor: isNameVerified ? 'not-allowed' : 'text',
-                            backgroundColor: isNameVerified ? 'rgba(255,255,255,0.1)' : 'transparent'
+                            backgroundColor: playerName ? 'rgba(255,255,255,0.1)' : 'transparent'
                           }}
                         />
-                        {isNameVerified && (
+                        {playerName && (
                           <small style={{ color: '#2fc73b', fontSize: '12px', marginTop: '5px', display: 'block' }}>
                             ✓ Name verified from bank account
                           </small>
